@@ -17,6 +17,10 @@ type Props = {
   nonAvailabilityDays?: string[]; // 👈 ADD THIS
 };
 
+// Temporary: same-day booking is allowed on this date only.
+// Every other day, today stays closed. Safe to remove after that date.
+const SAME_DAY_BOOKING_DATE = "2026-12-29";
+
 const dayMap: Record<string, number> = {
   sunday: 0,
   monday: 1,
@@ -70,7 +74,10 @@ export default function DatePicker({
             const today = new Date();
 
             // ❌ disable past dates
-            if (date < today) return true;
+            const isOpenToday =
+              format(today, "yyyy-MM-dd") === SAME_DAY_BOOKING_DATE &&
+              format(date, "yyyy-MM-dd") === SAME_DAY_BOOKING_DATE;
+            if (date < today && !isOpenToday) return true;
 
             // ❌ disable specific weekdays
             if (disabledDays.includes(date.getDay())) return true;

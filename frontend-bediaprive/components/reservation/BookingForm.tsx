@@ -22,6 +22,15 @@ interface BookingFormProps {
 const BLOCKED_DATE = "2026-12-29";
 const BLOCKED_START_TIME = "6:00 PM";
 
+// True once a slot on BLOCKED_DATE has started, in UAE time (UTC+4)
+function hasStartedOnBlockedDate(startTime?: string): boolean {
+  const match = startTime?.trim().match(/^(\d{1,2}):(\d{2})\s*(AM|PM)$/i);
+  if (!match) return false;
+  const hours = (Number(match[1]) % 12) + (match[3].toUpperCase() === "PM" ? 12 : 0);
+  const time = `${String(hours).padStart(2, "0")}:${match[2]}`;
+  return Date.parse(`${BLOCKED_DATE}T${time}:00+04:00`) <= Date.now();
+}
+
 export default function BookingForm({ experience }: BookingFormProps) {
   const router = useRouter();
   const { selectedPackageId } = usePackageContext();
@@ -89,7 +98,11 @@ function toISODateOnly(date: Date): string {
   const disabledSlotIds: string[] =
     state.date && toISODateOnly(state.date) === BLOCKED_DATE
       ? displaySlots
-          .filter((s: any) => s.startTime?.trim().toUpperCase() === BLOCKED_START_TIME)
+          .filter(
+            (s: any) =>
+              s.startTime?.trim().toUpperCase() === BLOCKED_START_TIME ||
+              hasStartedOnBlockedDate(s.startTime)
+          )
           .map((s: any) => s.id)
       : [];
   const isBlockedSelection = !!state.time && disabledSlotIds.includes(state.time);
