@@ -17,6 +17,11 @@ interface BookingFormProps {
   experience: Experience;
 }
 
+// Temporary: 6:00 PM - 8:00 PM on 29 Dec 2026 is already booked.
+// Safe to remove after that date.
+const BLOCKED_DATE = "2026-12-29";
+const BLOCKED_START_TIME = "6:00 PM";
+
 export default function BookingForm({ experience }: BookingFormProps) {
   const router = useRouter();
   const { selectedPackageId } = usePackageContext();
@@ -79,6 +84,21 @@ function toISODateOnly(date: Date): string {
   const d = String(date.getDate()).padStart(2, "0");
   return `${y}-${m}-${d}`;
 }
+
+  // slots closed on the selected date
+  const disabledSlotIds: string[] =
+    state.date && toISODateOnly(state.date) === BLOCKED_DATE
+      ? displaySlots
+          .filter((s: any) => s.startTime?.trim().toUpperCase() === BLOCKED_START_TIME)
+          .map((s: any) => s.id)
+      : [];
+  const isBlockedSelection = !!state.time && disabledSlotIds.includes(state.time);
+
+  // clear the slot if it was picked before switching to the blocked date
+  useEffect(() => {
+    if (isBlockedSelection) actions.setTime(undefined);
+  }, [isBlockedSelection]);
+
   // SUBMIT HANDLER
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
@@ -90,6 +110,7 @@ function toISODateOnly(date: Date): string {
 
     if (!state.date) newErrors.date = "Please select a date";
     if (!state.time) newErrors.time = "Please select a time slot";
+    if (isBlockedSelection) newErrors.time = "This time is not available";
 
     setErrors(newErrors);
 
@@ -185,6 +206,7 @@ function toISODateOnly(date: Date): string {
             slots={displaySlots as any}
             value={state.time}
             onChange={actions.setTime}
+            disabledSlotIds={disabledSlotIds}
           />
 
           {errors.time && (
